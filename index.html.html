@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>เกมจับคู่สัญลักษณ์ผังงาน (Flowchart) - วิทยาการคำนวณ ม.1</title>
+  <!-- Google Fonts: Kanit สำหรับภาษาไทยที่อ่านง่ายและน่ารัก -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-grad-1: #e0f2fe;
+      --bg-grad-2: #fef3c7;
+      --bg-grad-3: #fce7f3;
+      --primary: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --success: #22c55e;
+      --success-dark: #15803d;
+      --warning: #f59e0b;
+      --danger: #f43f5e;
+      --card-shadow: 0 8px 0 rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 50%, var(--bg-grad-3) 100%);
+      min-height: 100vh;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    /* พื้นหลังลายจุดการ์ตูนน่ารัก */
+    .bg-dots {
+      background-image: radial-gradient(rgba(59, 130, 246, 0.14) 2px, transparent 2px);
+      background-size: 28px 28px;
+    }
+
+    /* สไตล์ปุ่มการ์ตูนมีมิติ */
+    .btn-cartoon {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+      user-select: none;
+    }
+    .btn-cartoon:hover {
+      filter: brightness(1.04);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.18);
+    }
+    .btn-cartoon:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    /* การ์ดสัญลักษณ์ (Draggable / Tappable) */
+    .symbol-card {
+      background: #ffffff;
+      border: 3px solid #93c5fd;
+      border-radius: 1.25rem;
+      box-shadow: 0 6px 0 #bfdbfe;
+      cursor: grab;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .symbol-card:hover:not(.matched) {
+      transform: translateY(-3px) scale(1.02);
+      border-color: #3b82f6;
+      box-shadow: 0 9px 0 #93c5fd;
+    }
+    .symbol-card:active:not(.matched) {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+    .symbol-card.selected {
+      border-color: #f59e0b;
+      background-color: #fffbeb;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35), 0 6px 0 #fcd34d;
+      transform: translateY(-3px) scale(1.03);
+    }
+    .symbol-card.dragging {
+      opacity: 0.5;
+      transform: scale(0.95);
+    }
+    .symbol-card.matched {
+      opacity: 0.45;
+      border-color: #86efac;
+      background-color: #f0fdf4;
+      box-shadow: 0 3px 0 #bbf7d0;
+      cursor: default;
+      transform: none;
+    }
+
+    /* ช่องวางคำตอบ (Drop Zone) */
+    .drop-zone {
+      background: #ffffff;
+      border: 3px dashed #f472b6;
+      border-radius: 1.25rem;
+      box-shadow: 0 6px 0 rgba(244, 114, 182, 0.22);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .drop-zone:hover:not(.matched) {
+      border-color: #ec4899;
+      background-color: #fdf2f8;
+    }
+    .drop-zone.drag-over {
+      border-color: #f59e0b;
+      border-style: solid;
+      background-color: #fef3c7;
+      transform: scale(1.02);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.3);
+    }
+    .drop-zone.highlight-ready {
+      border-color: #f59e0b;
+      background-color: #fffbeb;
+      animation: pulseBorder 1.4s infinite;
+    }
+    .drop-zone.matched {
+      border-style: solid;
+      border-color: #22c55e;
+      background-color: #dcfce7;
+      box-shadow: 0 6px 0 #86efac;
+      cursor: default;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.12); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-6px) rotate(-0.5deg); }
+      80% { transform: translateX(6px) rotate(0.5deg); }
+    }
+    .shake {
+      animation: shake 0.42s ease-in-out;
+      border-color: #f43f5e !important;
+      background-color: #fff1f2 !important;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Progress bar striped animation */
+    .progress-fill {
+      background: linear-gradient(90deg, #22c55e, #4ade80, #facc15);
+      transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Star styling */
+    .star-icon {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
+    }
+    .star-active {
+      color: #facc15;
+      filter: drop-shadow(0 2px 4px rgba(234, 179, 8, 0.55));
+      transform: scale(1.18);
+    }
+    .star-inactive {
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body class="bg-dots flex flex-col items-center justify-start p-3 sm:p-5">
+
+  <!-- Canvas สำหรับเอฟเฟกต์กระดาษสี Confetti -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- คอนเทนเนอร์หลัก -->
+  <div class="w-full max-w-5xl mx-auto flex flex-col gap-4">
+
+    <!-- หน้าเริ่มต้น (Start Screen) กรอกข้อมูลนักเรียนก่อนเริ่มเล่น -->
+    <section id="start-screen" class="bg-white/95 backdrop-blur-md rounded-3xl border-4 border-sky-300 shadow-2xl p-6 sm:p-8 max-w-xl w-full mx-auto mt-4 sm:mt-8 pop-in">
+      <div class="text-center mb-6">
+        <div class="w-20 h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-4xl shadow-lg">
+          🧩
+        </div>
+        <div class="flex flex-wrap justify-center gap-1.5 mb-2">
+          <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200">วิทยาการคำนวณ 1</span>
+          <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200">ชั้น ม.1</span>
+          <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-700 border border-pink-200">5 ข้อ</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800 leading-tight">
+          เกมจับคู่สัญลักษณ์ผังงาน<br/><span class="text-blue-600">(Flowchart)</span>
+        </h1>
+        <p class="text-slate-600 text-sm sm:text-base mt-1.5">
+          กรอกข้อมูลนักเรียนก่อนเริ่มเล่นเพื่อบันทึกคะแนนส่งคุณครู
+        </p>
+      </div>
+
+      <form id="student-form" class="flex flex-col gap-4" novalidate onsubmit="startGame(event); return false;">
+        <div>
+          <label for="input-name" class="block text-sm font-bold text-slate-700 mb-1">
+            👤 ชื่อ - นามสกุล <span class="text-rose-500">*</span>
+          </label>
+          <input id="input-name" type="text" placeholder="เช่น ด.ช.รักเรียน ขยันยิ่ง"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 text-base font-medium transition" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="input-classroom" class="block text-sm font-bold text-slate-700 mb-1">
+              🏫 ห้องเรียน / ชั้น <span class="text-rose-500">*</span>
+            </label>
+            <input id="input-classroom" type="text" placeholder="เช่น ม.1/1"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 text-base font-medium transition" />
+          </div>
+          <div>
+            <label for="input-student-no" class="block text-sm font-bold text-slate-700 mb-1">
+              🔢 เลขที่ <span class="text-rose-500">*</span>
+            </label>
+            <input id="input-student-no" type="number" min="1" max="99" placeholder="เช่น 12"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 text-base font-medium transition" />
+          </div>
+        </div>
+
+        <div id="form-error" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-700 text-sm font-bold px-4 py-2.5 text-center">
+          ⚠️ กรุณากรอกข้อมูลให้ครบทั้ง ชื่อ-นามสกุล, ห้องเรียน และเลขที่ ก่อนเริ่มเล่นครับ
+        </div>
+
+        <button id="btn-start-game" type="button" onclick="startGame(event)"
+          class="btn-cartoon w-full py-3.5 mt-1 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-500 text-white font-extrabold text-lg sm:text-xl flex items-center justify-center gap-2">
+          <span>🚀</span> เริ่มเล่นเกม
+        </button>
+      </form>
+    </section>
+
+    <!-- ส่วนเล่นเกมหลัก (ซ่อนไว้จนกว่าจะกรอกข้อมูลและกดเริ่มเกม) -->
+    <div id="game-wrapper" class="hidden flex-col gap-4">
+
+    <!-- ส่วนหัว (Header + คะแนน + ดาว + แถบความคืบหน้า) -->
+    <header class="bg-white/95 backdrop-blur-md rounded-3xl border-4 border-sky-300 shadow-xl p-4 sm:p-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- ชื่อเกมและวิชา -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-2xl sm:text-3xl shadow-md shrink-0">
+            🧩
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200">
+                วิทยาการคำนวณ 1
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                ม.1
+              </span>
+              <span id="round-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-700 border border-pink-200">
+                ชุดที่ 1 / 1
+              </span>
+              <span id="player-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                👤 นักเรียน
+              </span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 leading-tight">
+              เกมจับคู่สัญลักษณ์ผังงาน (Flowchart)
+            </h1>
+          </div>
+        </div>
+
+        <!-- สถิติ: คะแนน ดาว ปุ่มเสียง -->
+        <div class="flex items-center justify-between md:justify-end gap-2.5 sm:gap-3">
+          <!-- คะแนน -->
+          <div class="flex items-center gap-2 bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-3.5 py-2">
+            <span class="text-xl">🏆</span>
+            <div class="leading-none">
+              <div class="text-[11px] font-semibold text-emerald-700">คะแนน</div>
+              <div id="score-display" class="text-lg sm:text-xl font-extrabold text-emerald-600">0</div>
+            </div>
+          </div>
+
+          <!-- ดาวสะสม 3 ดวง -->
+          <div class="flex items-center gap-1 bg-amber-50 border-2 border-amber-200 rounded-2xl px-3 py-2" title="ดาวสะสมตามความแม่นยำ">
+            <svg id="star-1" class="w-6 h-6 sm:w-7 sm:h-7 star-icon star-inactive" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+            </svg>
+            <svg id="star-2" class="w-6 h-6 sm:w-7 sm:h-7 star-icon star-inactive" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+            </svg>
+            <svg id="star-3" class="w-6 h-6 sm:w-7 sm:h-7 star-icon star-inactive" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+            </svg>
+          </div>
+
+          <!-- ปุ่มเปิด/ปิดเสียง -->
+          <button id="sound-toggle" type="button"
+            class="btn-cartoon w-11 h-11 rounded-2xl bg-violet-100 border-2 border-violet-300 text-violet-700 flex items-center justify-center text-xl"
+            title="เปิด/ปิดเสียงเอฟเฟกต์">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบความคืบหน้า -->
+      <div class="mt-3.5">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-600 mb-1.5">
+          <span class="flex items-center gap-1.5">
+            <span>🚀</span> ความคืบหน้าการจับคู่
+          </span>
+          <span id="progress-text" class="text-blue-600 font-extrabold">0 / 5 ข้อ</span>
+        </div>
+        <div class="w-full h-4 sm:h-5 bg-slate-200 rounded-full overflow-hidden p-0.5 border border-slate-300">
+          <div id="progress-bar" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- กล่องแนะนำวิธีเล่น + ข้อความตอบรับ (Feedback Banner) -->
+    <div id="feedback-banner"
+      class="bg-white/95 rounded-2xl border-3 border-amber-300 shadow-md px-4 py-3 flex items-center gap-3 transition-all duration-300"
+      style="border-width: 3px;">
+      <div id="feedback-icon" class="text-2xl sm:text-3xl shrink-0">💡</div>
+      <div class="flex-1 min-w-0">
+        <div id="feedback-title" class="font-bold text-amber-700 text-sm sm:text-base">
+          วิธีเล่น: ลากวาง หรือ แตะจับคู่!
+        </div>
+        <div id="feedback-desc" class="text-slate-600 text-xs sm:text-sm leading-snug">
+          บนคอมพิวเตอร์ให้ <b>ลากสัญลักษณ์ด้านซ้าย</b> ไปวางในช่องความหมายด้านขวา • บนมือถือให้ <b>แตะสัญลักษณ์</b> แล้ว <b>แตะช่องคำตอบ</b> ได้เลย!
+        </div>
+      </div>
+    </div>
+
+    <!-- พื้นที่เล่นเกมหลัก (แบ่ง 2 คอลัมน์บนคอม / เรียงลงบนมือถือ) -->
+    <main id="game-area" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- ฝั่งซ้าย: การ์ดสัญลักษณ์ผังงาน -->
+      <section class="lg:col-span-5 bg-sky-50/90 border-4 border-sky-200 rounded-3xl p-3.5 sm:p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h2 class="font-extrabold text-sky-800 text-base sm:text-lg flex items-center gap-2">
+            <span>🔷</span> สัญลักษณ์ผังงาน
+          </h2>
+          <span class="text-xs font-bold bg-white text-sky-600 px-2.5 py-1 rounded-full border border-sky-200">
+            เลือกหรือลาก
+          </span>
+        </div>
+        <div id="symbols-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2.5 sm:gap-3">
+          <!-- สร้างการ์ดสัญลักษณ์ด้วย JS -->
+        </div>
+      </section>
+
+      <!-- ฝั่งขวา: ช่องวางคำตอบ / ความหมาย -->
+      <section class="lg:col-span-7 bg-pink-50/90 border-4 border-pink-200 rounded-3xl p-3.5 sm:p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h2 class="font-extrabold text-pink-800 text-base sm:text-lg flex items-center gap-2">
+            <span>📝</span> ชื่อและความหมายของสัญลักษณ์
+          </h2>
+          <span class="text-xs font-bold bg-white text-pink-600 px-2.5 py-1 rounded-full border border-pink-200">
+            วางคำตอบที่นี่
+          </span>
+        </div>
+        <div id="targets-container" class="flex flex-col gap-2.5 sm:gap-3">
+          <!-- สร้างช่องคำตอบด้วย JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ปุ่มควบคุมด้านล่าง (ระหว่างเล่นเกม: ไม่มีปุ่มดูคำตอบ และมีปุ่มส่งคะแนน) -->
+    <div class="flex flex-wrap items-center justify-center gap-3 pb-4">
+      <button id="btn-submit-score-play" type="button"
+        class="btn-cartoon px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-500 text-white font-bold text-sm sm:text-base flex items-center gap-2">
+        <span>📤</span> ส่งคะแนน
+      </button>
+      <button id="btn-restart-bottom" type="button"
+        class="btn-cartoon px-5 py-2.5 rounded-2xl bg-amber-400 border-2 border-amber-500 text-amber-950 font-bold text-sm sm:text-base flex items-center gap-2">
+        <span>🔄</span> เริ่มเล่นใหม่
+      </button>
+      <button id="btn-change-player-bottom" type="button"
+        class="btn-cartoon px-5 py-2.5 rounded-2xl bg-pink-100 border-2 border-pink-300 text-pink-800 font-bold text-sm sm:text-base flex items-center gap-2">
+        <span>👤</span> เปลี่ยนผู้เล่น
+      </button>
+    </div>
+    </div> <!-- ปิด #game-wrapper -->
+  </div>
+
+  <!-- หน้าต่างสรุปผลจบเกม (Summary Modal) -->
+  <div id="result-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="pop-in bg-white w-full max-w-lg rounded-3xl border-4 border-amber-300 shadow-2xl p-6 text-center relative overflow-hidden">
+      <!-- ปุ่มปิดหน้าต่างสรุปผลมุมขวาบน -->
+      <button id="btn-close-result" type="button"
+        class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 text-slate-600 font-bold hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 transition flex items-center justify-center"
+        title="ปิดหน้าต่าง">
+        ✕
+      </button>
+
+      <div class="text-5xl mb-2">🎉</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-1">ยอดเยี่ยมมากเลย!</h2>
+      <p id="result-subtitle" class="text-slate-600 text-sm sm:text-base mb-4">
+        คุณจับคู่สัญลักษณ์ผังงานครบทั้ง 5 ข้อแล้ว!
+      </p>
+
+      <!-- ดาวขนาดใหญ่ -->
+      <div class="flex items-center justify-center gap-2 mb-5">
+        <svg id="res-star-1" class="w-12 h-12 sm:w-14 sm:h-14 star-icon star-inactive" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+        </svg>
+        <svg id="res-star-2" class="w-14 h-14 sm:w-16 sm:h-16 star-icon star-inactive -mt-3" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+        </svg>
+        <svg id="res-star-3" class="w-12 h-12 sm:w-14 sm:h-14 star-icon star-inactive" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+        </svg>
+      </div>
+
+      <!-- การ์ดสรุปตัวเลข -->
+      <div class="grid grid-cols-3 gap-2.5 mb-4">
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+          <div class="text-xs font-bold text-emerald-700">คะแนนรวม</div>
+          <div id="res-score" class="text-2xl font-extrabold text-emerald-600">5 / 5</div>
+        </div>
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+          <div class="text-xs font-bold text-sky-700">ความแม่นยำ</div>
+          <div id="res-accuracy" class="text-2xl font-extrabold text-sky-600">100%</div>
+        </div>
+        <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3">
+          <div class="text-xs font-bold text-pink-700">เวลาที่ใช้</div>
+          <div id="res-time" class="text-2xl font-extrabold text-pink-600">0:45</div>
+        </div>
+      </div>
+
+      <!-- สถานะการส่งคะแนนไปยัง Google Apps Script -->
+      <div id="send-status-box" class="mb-5 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 flex flex-col sm:flex-row items-center justify-center gap-2">
+        <span id="send-status-text">กำลังเตรียมส่งคะแนน...</span>
+        <button id="btn-submit-score-modal" type="button"
+          class="btn-cartoon px-3.5 py-1.5 rounded-xl bg-emerald-500 border border-emerald-600 text-white text-xs font-extrabold">
+          📤 ส่งคะแนน
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 justify-center">
+        <button id="btn-play-again" type="button"
+          class="btn-cartoon px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-500 text-white font-bold text-sm sm:text-base">
+          🔄 เล่นใหม่อีกครั้ง
+        </button>
+        <button id="btn-view-answers" type="button"
+          class="btn-cartoon px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-500 text-white font-bold text-sm sm:text-base">
+          📚 ดูเฉลย 5 ข้อ
+        </button>
+        <button id="btn-change-player" type="button"
+          class="btn-cartoon px-4 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold text-sm sm:text-base">
+          👤 เปลี่ยนผู้เล่น
+        </button>
+        <button id="btn-close-result-bottom" type="button"
+          class="btn-cartoon px-4 py-3 rounded-2xl bg-slate-200 border-2 border-slate-300 text-slate-700 font-bold text-sm sm:text-base">
+          ✖️ ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างเฉลยครบทั้ง 5 ข้อ (Guide / Answer Key Modal) -->
+  <div id="guide-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 z-50">
+    <div class="pop-in bg-white w-full max-w-3xl max-h-[88vh] rounded-3xl border-4 border-sky-300 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-sky-50 border-b-2 border-sky-200">
+        <h3 class="text-lg sm:text-xl font-extrabold text-sky-800 flex items-center gap-2">
+          <span>📚</span> เฉลยสัญลักษณ์ผังงานทั้ง 5 ข้อ (วิทยาการคำนวณ ม.1)
+        </h3>
+        <button id="btn-close-guide" type="button"
+          class="w-9 h-9 rounded-full bg-white border-2 border-slate-300 text-slate-600 font-bold hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 transition">
+          ✕
+        </button>
+      </div>
+      <div id="guide-list" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- สร้างรายการเฉลย 5 ข้อด้วย JS -->
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t-2 border-slate-200 flex justify-end">
+        <button id="btn-close-guide-bottom" type="button"
+          class="btn-cartoon px-5 py-2 rounded-xl bg-sky-500 text-white font-bold text-sm">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ตั้งค่า Google Apps Script Web App URL (วางลิงก์ที่ลงท้ายด้วย /exec ที่นี่)
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-uWtcYJJ6w_S_d417nW7Ur44VNlJ5x0E20-TCuHR9d1qeyrl4to6PG365IBdDdG9O/exec";
+    let studentInfo = { name: "", classroom: "", studentNo: "" };
+    let lastPayload = null;
+
+    // =========================================================================
+    // 1. ข้อมูลสัญลักษณ์ผังงานมาตรฐาน 5 ข้อ (ไม่มีข้อความด้านในสัญลักษณ์)
+    // =========================================================================
+    const FLOWCHART_ITEMS = [
+      {
+        id: 1,
+        round: 1,
+        name: "เริ่มต้น / สิ้นสุด (Terminator)",
+        shortDesc: "จุดเริ่มต้นหรือจุดสิ้นสุดการทำงานของผังงาน",
+        explanation: "ทรงวงรีหรือแคปซูล ใช้บอกว่าผังงานเริ่มต้นที่ตรงไหนและจบลงที่ตรงไหน",
+        svg: `
+          <svg viewBox="0 0 140 64" class="w-28 h-12 sm:w-32 sm:h-14 mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="120" height="44" rx="22" ry="22" fill="#dcfce7" stroke="#16a34a" stroke-width="4"/>
+          </svg>
+        `
+      },
+      {
+        id: 2,
+        round: 1,
+        name: "การประมวลผล (Process)",
+        shortDesc: "ใช้แสดงการคำนวณ การกำหนดค่า หรือขั้นตอนการทำงาน",
+        explanation: "สี่เหลี่ยมผืนผ้าเป็นสัญลักษณ์พื้นฐานที่ใช้แสดงการกระทำ การคำนวณ หรือคำสั่งต่างๆ",
+        svg: `
+          <svg viewBox="0 0 140 64" class="w-28 h-12 sm:w-32 sm:h-14 mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="10" width="116" height="44" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="4"/>
+          </svg>
+        `
+      },
+      {
+        id: 3,
+        round: 1,
+        name: "การตัดสินใจ (Decision)",
+        shortDesc: "ใช้ตรวจสอบเงื่อนไขเพื่อเลือกทางทำงาน ใช่/ไม่ใช่ (จริง/เท็จ)",
+        explanation: "สี่เหลี่ยมขนมเปียกปูนมีทางแยกออกอย่างน้อย 2 ทาง เช่น จริง (Yes) หรือ เท็จ (No)",
+        svg: `
+          <svg viewBox="0 0 140 72" class="w-28 h-14 sm:w-32 sm:h-16 mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="70,6 126,36 70,66 14,36" fill="#fef3c7" stroke="#d97706" stroke-width="4" stroke-linejoin="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 4,
+        round: 1,
+        name: "การรับข้อมูลและแสดงผล (Input / Output)",
+        shortDesc: "ใช้รับข้อมูลหรือแสดงผลแบบทั่วไป (ไม่ระบุอุปกรณ์)",
+        explanation: "สี่เหลี่ยมด้านขนานใช้เมื่อยังไม่ระบุชัดเจนว่าจะรับหรือแสดงผลผ่านอุปกรณ์ใด",
+        svg: `
+          <svg viewBox="0 0 140 64" class="w-28 h-12 sm:w-32 sm:h-14 mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="28,10 130,10 112,54 10,54" fill="#f3e8ff" stroke="#9333ea" stroke-width="4" stroke-linejoin="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 5,
+        round: 1,
+        name: "ทิศทางการทำงาน (Flow Line)",
+        shortDesc: "ใช้แสดงลำดับและทิศทางของการดำเนินงานในผังงาน",
+        explanation: "เส้นลูกศรเป็นตัวเชื่อมระหว่างสัญลักษณ์ต่างๆ เพื่อบอกว่าขั้นตอนไหนทำก่อน-หลัง",
+        svg: `
+          <svg viewBox="0 0 140 64" class="w-28 h-12 sm:w-32 sm:h-14 mx-auto" xmlns="http://www.w3.org/2000/svg">
+            <line x1="16" y1="32" x2="108" y2="32" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="104,18 128,32 104,46" fill="#0f172a"/>
+          </svg>
+        `
+      }
+    ];
+    const TOTAL_ITEMS = FLOWCHART_ITEMS.length;
+
+    const ENCOURAGEMENTS = [
+      "เกือบถูกแล้วนะ! ลองสังเกตรูปร่างแล้วลองใหม่อีกครั้งนะ สู้ๆ! 💪",
+      "ไม่เป็นไรเลย! ค่อยๆ ดูความหมายแล้วจับคู่ใหม่อีกทีนะ ✌️",
+      "อ๊ะ ยังไม่ใช่คู่นี้นะ ลองนึกถึงลักษณะเด่นของสัญลักษณ์ดูอีกที! 😊",
+      "สู้ต่อไปคนเก่ง! ผิดพลาดได้ ลองใหม่แล้วจะต้องตอบถูกแน่นอน! 🌟"
+    ];
+
+    // =========================================================================
+    // 2. ระบบเสียงเอฟเฟกต์ด้วย Web Audio API
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {
+        // ป้องกัน error เสียงไม่ให้กระทบการทำงานของเกม
+      }
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, 'triangle', 0, 0.16);
+      playTone(659.25, 0.12, 'triangle', 0.09, 0.16);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.18);
+    }
+
+    function playWrongSound() {
+      playTone(260, 0.16, 'sawtooth', 0, 0.08);
+      playTone(210, 0.24, 'sawtooth', 0.12, 0.08);
+    }
+
+    function playSelectSound() {
+      playTone(440, 0.07, 'sine', 0, 0.1);
+    }
+
+    function playWinSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => playTone(n, 0.22, 'triangle', idx * 0.11, 0.18));
+    }
+
+    // =========================================================================
+    // 3. ระบบกระดาษสี Confetti
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+    let confettiParticles = [];
+    let confettiRaf = null;
+
+    function resizeConfetti() {
+      if (!confettiCanvas) return;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function spawnConfetti(count = 45) {
+      if (!confettiCanvas || !cCtx) return;
+      const colors = ['#facc15', '#22c55e', '#3b82f6', '#ec4899', '#f97316', '#a855f7'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -15 - Math.random() * 60,
+          w: 8 + Math.random() * 6,
+          h: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10
+        });
+      }
+      if (!confettiRaf) updateConfetti();
+    }
+
+    function updateConfetti() {
+      if (!confettiCanvas || !cCtx) return;
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter((p) => p.y < confettiCanvas.height + 30);
+      if (confettiParticles.length > 0) {
+        confettiRaf = requestAnimationFrame(updateConfetti);
+      } else {
+        confettiRaf = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 4. สถานะเกม (Game State)
+    // =========================================================================
+    let currentRound = 1;
+    let score = 0;
+    let matchedIds = new Set();
+    let totalAttempts = 0;
+    let wrongAttempts = 0;
+    let selectedSymbolId = null;
+    let draggedSymbolId = null;
+    let startTime = Date.now();
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function setFeedback(type, icon, title, desc) {
+      const feedbackBanner = document.getElementById('feedback-banner');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackDesc = document.getElementById('feedback-desc');
+      if (!feedbackBanner || !feedbackIcon || !feedbackTitle || !feedbackDesc) return;
+
+      feedbackIcon.textContent = icon;
+      feedbackTitle.textContent = title;
+      feedbackDesc.innerHTML = desc;
+
+      feedbackBanner.className = 'rounded-2xl shadow-md px-4 py-3 flex items-center gap-3 transition-all duration-300';
+      feedbackBanner.style.borderWidth = '3px';
+      if (type === 'success') {
+        feedbackBanner.classList.add('bg-emerald-50', 'border-emerald-400');
+        feedbackTitle.className = 'font-bold text-emerald-800 text-sm sm:text-base';
+      } else if (type === 'error') {
+        feedbackBanner.classList.add('bg-rose-50', 'border-rose-400');
+        feedbackTitle.className = 'font-bold text-rose-700 text-sm sm:text-base';
+      } else {
+        feedbackBanner.classList.add('bg-white/95', 'border-amber-300');
+        feedbackTitle.className = 'font-bold text-amber-700 text-sm sm:text-base';
+      }
+    }
+
+    function getStarCount() {
+      if (matchedIds.size === 0) return 0;
+      const accuracy = matchedIds.size / Math.max(totalAttempts, 1);
+      if (accuracy >= 0.8) return 3;
+      if (accuracy >= 0.55) return 2;
+      return 1;
+    }
+
+    function updateStats() {
+      const scoreDisplay = document.getElementById('score-display');
+      const progressText = document.getElementById('progress-text');
+      const progressBar = document.getElementById('progress-bar');
+      const roundBadge = document.getElementById('round-badge');
+
+      if (scoreDisplay) scoreDisplay.textContent = score;
+      const done = matchedIds.size;
+      if (progressText) progressText.textContent = `${done} / ${TOTAL_ITEMS} ข้อ`;
+      if (progressBar) progressBar.style.width = `${(done / TOTAL_ITEMS) * 100}%`;
+      if (roundBadge) roundBadge.textContent = `ชุดที่ 1 / 1`;
+
+      const starCount = getStarCount();
+      [1, 2, 3].forEach((n) => {
+        const el = document.getElementById(`star-${n}`);
+        if (!el) return;
+        if (n <= starCount && done > 0) {
+          el.classList.remove('star-inactive');
+          el.classList.add('star-active');
+        } else {
+          el.classList.remove('star-active');
+          el.classList.add('star-inactive');
+        }
+      });
+    }
+
+    function clearSelection() {
+      selectedSymbolId = null;
+      document.querySelectorAll('.symbol-card').forEach((c) => c.classList.remove('selected'));
+      document.querySelectorAll('.drop-zone').forEach((z) => z.classList.remove('highlight-ready'));
+    }
+
+    // =========================================================================
+    // 5. การเรนเดอร์กระดานเกม
+    // =========================================================================
+    function renderRound(roundNum) {
+      const symbolsContainer = document.getElementById('symbols-container');
+      const targetsContainer = document.getElementById('targets-container');
+      if (!symbolsContainer || !targetsContainer) return;
+
+      currentRound = roundNum;
+      clearSelection();
+      updateStats();
+
+      const items = FLOWCHART_ITEMS.filter((i) => i.round === roundNum);
+      const shuffledSymbols = shuffle(items);
+      const shuffledTargets = shuffle(items);
+
+      symbolsContainer.innerHTML = '';
+      shuffledSymbols.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'symbol-card p-3 sm:p-3.5 flex flex-col items-center justify-center gap-1';
+        card.dataset.id = item.id;
+        card.setAttribute('draggable', 'true');
+        card.innerHTML = `
+          ${item.svg}
+          <span class="text-[11px] font-bold text-slate-400">ลากหรือแตะเลือก</span>
+        `;
+
+        if (matchedIds.has(item.id)) {
+          card.classList.add('matched');
+          card.setAttribute('draggable', 'false');
+        }
+
+        card.addEventListener('click', () => {
+          if (matchedIds.has(item.id)) return;
+          playSelectSound();
+          if (selectedSymbolId === item.id) {
+            clearSelection();
+          } else {
+            clearSelection();
+            selectedSymbolId = item.id;
+            card.classList.add('selected');
+            document.querySelectorAll('.drop-zone:not(.matched)').forEach((z) => {
+              z.classList.add('highlight-ready');
+            });
+          }
+        });
+
+        card.addEventListener('dragstart', (e) => {
+          if (matchedIds.has(item.id)) {
+            e.preventDefault();
+            return;
+          }
+          draggedSymbolId = item.id;
+          card.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', String(item.id));
+            e.dataTransfer.effectAllowed = 'move';
+          }
+        });
+
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          draggedSymbolId = null;
+          document.querySelectorAll('.drop-zone').forEach((z) => z.classList.remove('drag-over'));
+        });
+
+        symbolsContainer.appendChild(card);
+      });
+
+      targetsContainer.innerHTML = '';
+      shuffledTargets.forEach((item) => {
+        const zone = document.createElement('div');
+        zone.className = 'drop-zone p-3 sm:p-3.5 flex items-center gap-3';
+        zone.dataset.id = item.id;
+        zone.innerHTML = `
+          <div class="zone-slot w-24 sm:w-28 h-14 rounded-xl bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center shrink-0 text-xs font-bold text-slate-400">
+            วางรูปที่นี่
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-extrabold text-slate-800 text-sm sm:text-base leading-snug">${item.name}</div>
+            <div class="text-xs sm:text-sm text-slate-600 leading-snug mt-0.5">${item.shortDesc}</div>
+          </div>
+          <div class="zone-status text-2xl shrink-0"></div>
+        `;
+
+        zone.addEventListener('click', () => {
+          if (matchedIds.has(item.id)) return;
+          if (selectedSymbolId !== null) {
+            checkMatch(selectedSymbolId, item.id, zone);
+          } else {
+            setFeedback('info', '👆', 'เลือกสัญลักษณ์ก่อนนะ!', 'แตะที่การ์ดสัญลักษณ์ฝั่งซ้ายให้ขึ้นกรอบสีเหลือง แล้วค่อยมาแตะช่องนี้จ้า');
+          }
+        });
+
+        zone.addEventListener('dragover', (e) => {
+          if (matchedIds.has(item.id)) return;
+          e.preventDefault();
+          zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('drag-over');
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('drag-over');
+          if (matchedIds.has(item.id)) return;
+          const droppedId = draggedSymbolId || Number(e.dataTransfer.getData('text/plain'));
+          if (droppedId) {
+            checkMatch(droppedId, item.id, zone);
+          }
+        });
+
+        targetsContainer.appendChild(zone);
+      });
+    }
+
+    // =========================================================================
+    // 6. ตรวจสอบคำตอบ
+    // =========================================================================
+    function checkMatch(symbolId, targetId, zoneEl) {
+      totalAttempts++;
+      const symbolCard = document.querySelector(`.symbol-card[data-id="${symbolId}"]`);
+      const item = FLOWCHART_ITEMS.find((i) => i.id === targetId);
+
+      if (symbolId === targetId) {
+        playCorrectSound();
+        spawnConfetti(36);
+        matchedIds.add(targetId);
+        score += 1;
+
+        zoneEl.classList.remove('highlight-ready', 'shake');
+        zoneEl.classList.add('matched', 'pop-in');
+        const slot = zoneEl.querySelector('.zone-slot');
+        slot.className = 'zone-slot w-24 sm:w-28 h-14 rounded-xl bg-white border-2 border-emerald-300 flex items-center justify-center shrink-0 p-1';
+        slot.innerHTML = item.svg;
+        zoneEl.querySelector('.zone-status').textContent = '✅';
+
+        if (symbolCard) {
+          symbolCard.classList.remove('selected');
+          symbolCard.classList.add('matched');
+          symbolCard.setAttribute('draggable', 'false');
+        }
+
+        clearSelection();
+        updateStats();
+        setFeedback('success', '🎉', `เก่งมาก! ถูกต้อง (${item.name})`, item.explanation);
+
+        const roundItems = FLOWCHART_ITEMS.filter((i) => i.round === currentRound);
+        const roundDone = roundItems.every((i) => matchedIds.has(i.id));
+        if (roundDone) {
+          setTimeout(showWinModal, 750);
+        }
+      } else {
+        wrongAttempts++;
+        playWrongSound();
+        zoneEl.classList.remove('shake');
+        void zoneEl.offsetWidth;
+        zoneEl.classList.add('shake');
+        const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+        setFeedback('error', '🙈', 'ยังไม่ใช่น้า ลองใหม่อีกครั้ง!', msg);
+        setTimeout(() => zoneEl.classList.remove('shake'), 480);
+        updateStats();
+      }
+    }
+
+    // =========================================================================
+    // 7. ฟังก์ชันเริ่มเกม (เรียกได้ทั้งจาก onclick และ onsubmit)
+    // =========================================================================
+    function startGame(e) {
+      if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault();
+      }
+
+      const nameInput = document.getElementById('input-name');
+      const roomInput = document.getElementById('input-classroom');
+      const noInput = document.getElementById('input-student-no');
+      const errBox = document.getElementById('form-error');
+
+      const nameVal = nameInput ? nameInput.value.trim() : '';
+      const roomVal = roomInput ? roomInput.value.trim() : '';
+      const noVal = noInput ? noInput.value.trim() : '';
+
+      if (!nameVal || !roomVal || !noVal) {
+        if (errBox) errBox.classList.remove('hidden');
+        playWrongSound();
+        return false;
+      }
+
+      if (errBox) errBox.classList.add('hidden');
+      studentInfo = { name: nameVal, classroom: roomVal, studentNo: noVal };
+
+      const playerBadge = document.getElementById('player-badge');
+      if (playerBadge) {
+        playerBadge.textContent = `👤 ${nameVal} (${roomVal} เลขที่ ${noVal})`;
+      }
+
+      const startScreen = document.getElementById('start-screen');
+      const gameWrapper = document.getElementById('game-wrapper');
+      if (startScreen) {
+        startScreen.classList.add('hidden');
+      }
+      if (gameWrapper) {
+        gameWrapper.classList.remove('hidden');
+        gameWrapper.classList.add('flex');
+      }
+
+      playSelectSound();
+      restartGame();
+      return false;
+    }
+
+    // =========================================================================
+    // 8. หน้าต่างสรุปผล ระบบส่งคะแนน Google Apps Script และเฉลย 5 ข้อ
+    // =========================================================================
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function setSendStatus(type, text, showSubmit = true) {
+      const box = document.getElementById('send-status-box');
+      const label = document.getElementById('send-status-text');
+      const submitBtn = document.getElementById('btn-submit-score-modal');
+
+      if (label) label.textContent = text;
+      if (submitBtn) submitBtn.classList.toggle('hidden', !showSubmit);
+
+      if (!box) return;
+      box.className = 'mb-5 rounded-2xl border-2 px-4 py-3 text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-2';
+      if (type === 'success') {
+        box.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-700');
+      } else if (type === 'warning') {
+        box.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-800');
+      } else if (type === 'error') {
+        box.classList.add('border-rose-300', 'bg-rose-50', 'text-rose-700');
+      } else {
+        box.classList.add('border-sky-300', 'bg-sky-50', 'text-sky-700');
+      }
+    }
+
+    function buildScorePayload() {
+      return {
+        name: studentInfo.name,
+        classroom: studentInfo.classroom,
+        number: Number(studentInfo.studentNo) || studentInfo.studentNo,
+        score: score,
+        stars: getStarCount(),
+        mistakes: wrongAttempts
+      };
+    }
+
+    async function sendScoreToGoogleSheet(payload, fromPlayingScreen = false) {
+      const dataToSend = payload || buildScorePayload();
+      lastPayload = dataToSend;
+
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+        setSendStatus('warning', '⚠️ โหมดทดลอง (ยังไม่ได้ตั้งค่า GOOGLE_SCRIPT_URL)', true);
+        if (fromPlayingScreen) {
+          setFeedback('info', '⚠️', 'โหมดทดลอง', 'กรุณาตั้งค่า GOOGLE_SCRIPT_URL ก่อนจึงจะส่งคะแนนไปยัง Google Sheets ได้');
+        }
+        return;
+      }
+
+      if (fromPlayingScreen) {
+        setFeedback('info', '⏳', 'กำลังส่งคะแนน...', `กำลังส่งคะแนน ${dataToSend.score}/${TOTAL_ITEMS} ของ ${dataToSend.name} ไปยัง Google Sheets`);
+      }
+
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(dataToSend)
+        });
+        setSendStatus('success', '✅ ส่งคะแนนเรียบร้อยแล้ว!', true);
+        if (fromPlayingScreen) {
+          setFeedback('success', '✅', 'ส่งคะแนนเรียบร้อยแล้ว!', `บันทึกคะแนน ${dataToSend.score}/${TOTAL_ITEMS} (${dataToSend.stars} ดาว) ของ ${dataToSend.name} เรียบร้อยแล้ว`);
+        }
+      } catch (err) {
+        console.error('Error sending score:', err);
+        setSendStatus('error', '❌ ส่งคะแนนไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', true);
+        if (fromPlayingScreen) {
+          setFeedback('error', '❌', 'ส่งคะแนนไม่สำเร็จ', 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือ URL แล้วกดปุ่มส่งคะแนนอีกครั้ง');
+        }
+      }
+    }
+
+    function closeResultModal() {
+      const modal = document.getElementById('result-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function showWinModal() {
+      playWinSound();
+      spawnConfetti(90);
+      const elapsedSec = Math.max(1, Math.floor((Date.now() - startTime) / 1000));
+      const accuracy = Math.round((TOTAL_ITEMS / Math.max(totalAttempts, TOTAL_ITEMS)) * 100);
+      const stars = getStarCount();
+
+      document.getElementById('res-score').textContent = `${score} / ${TOTAL_ITEMS}`;
+      document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('res-time').textContent = formatTime(elapsedSec);
+
+      [1, 2, 3].forEach((n) => {
+        const el = document.getElementById(`res-star-${n}`);
+        if (!el) return;
+        el.classList.toggle('star-active', n <= stars);
+        el.classList.toggle('star-inactive', n > stars);
+      });
+
+      const sub = document.getElementById('result-subtitle');
+      if (sub) {
+        if (stars === 3) sub.textContent = `สุดยอดมาก ${studentInfo.name}! แม่นยำเรื่องผังงานระดับเทพเลย! 🏆`;
+        else if (stars === 2) sub.textContent = `เก่งมาก ${studentInfo.name}! ฝึกอีกนิดเดียวก็จะจำได้แม่นครบ ${TOTAL_ITEMS} ข้อ! 🌟`;
+        else sub.textContent = `ทำได้ดีแล้ว ${studentInfo.name}! ลองดูเฉลยทบทวนแล้วมาเล่นใหม่กันนะ! 💪`;
+      }
+
+      const modal = document.getElementById('result-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      lastPayload = buildScorePayload();
+      sendScoreToGoogleSheet(lastPayload, false);
+    }
+
+    function changePlayer() {
+      closeResultModal();
+      const gw = document.getElementById('game-wrapper');
+      const startScreen = document.getElementById('start-screen');
+      if (gw) {
+        gw.classList.add('hidden');
+        gw.classList.remove('flex');
+      }
+      if (startScreen) startScreen.classList.remove('hidden');
+      document.getElementById('input-name').value = '';
+      document.getElementById('input-classroom').value = '';
+      document.getElementById('input-student-no').value = '';
+      document.getElementById('form-error').classList.add('hidden');
+    }
+
+    function renderGuideModal() {
+      const guideList = document.getElementById('guide-list');
+      if (!guideList) return;
+      guideList.innerHTML = '';
+      FLOWCHART_ITEMS.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 flex items-center gap-3';
+        row.innerHTML = `
+          <div class="w-24 shrink-0 bg-white rounded-xl border border-slate-200 p-1.5 flex items-center justify-center">
+            ${item.svg}
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-sky-600">ข้อ ${idx + 1}</div>
+            <div class="font-extrabold text-slate-800 text-sm leading-tight">${item.name}</div>
+            <div class="text-xs text-slate-600 mt-0.5 leading-snug">${item.shortDesc}</div>
+          </div>
+        `;
+        guideList.appendChild(row);
+      });
+    }
+
+    function restartGame() {
+      score = 0;
+      matchedIds.clear();
+      totalAttempts = 0;
+      wrongAttempts = 0;
+      selectedSymbolId = null;
+      startTime = Date.now();
+      closeResultModal();
+      setFeedback('info', '💡', 'เริ่มเกมใหม่แล้ว!', 'บนคอมพิวเตอร์ให้ <b>ลากสัญลักษณ์ด้านซ้าย</b> ไปวางด้านขวา • บนมือถือให้ <b>แตะเลือก</b> แล้ว <b>แตะช่องคำตอบ</b> ได้เลย!');
+      renderRound(1);
+    }
+
+    // =========================================================================
+    // 9. ผูก Events ของปุ่มต่างๆ ทันทีที่ DOM พร้อม
+    // =========================================================================
+    function initEvents() {
+      const soundToggle = document.getElementById('sound-toggle');
+      if (soundToggle) {
+        soundToggle.addEventListener('click', () => {
+          soundEnabled = !soundEnabled;
+          soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+      }
+
+      const bindClick = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', fn);
+      };
+
+      bindClick('btn-restart-bottom', restartGame);
+      bindClick('btn-play-again', restartGame);
+      bindClick('btn-change-player', changePlayer);
+      bindClick('btn-change-player-bottom', changePlayer);
+      bindClick('btn-close-result', closeResultModal);
+      bindClick('btn-close-result-bottom', closeResultModal);
+      bindClick('btn-submit-score-play', () => {
+        sendScoreToGoogleSheet(buildScorePayload(), true);
+      });
+      bindClick('btn-submit-score-modal', () => {
+        sendScoreToGoogleSheet(lastPayload || buildScorePayload(), false);
+      });
+
+      const resultModal = document.getElementById('result-modal');
+      if (resultModal) {
+        resultModal.addEventListener('click', (e) => {
+          if (e.target === resultModal) closeResultModal();
+        });
+      }
+
+      const guideModal = document.getElementById('guide-modal');
+      const openGuide = () => {
+        renderGuideModal();
+        if (guideModal) {
+          guideModal.classList.remove('hidden');
+          guideModal.classList.add('flex');
+        }
+      };
+      const closeGuide = () => {
+        if (guideModal) {
+          guideModal.classList.add('hidden');
+          guideModal.classList.remove('flex');
+        }
+      };
+
+      bindClick('btn-view-answers', () => {
+        closeResultModal();
+        openGuide();
+      });
+      bindClick('btn-close-guide', closeGuide);
+      bindClick('btn-close-guide-bottom', closeGuide);
+      if (guideModal) {
+        guideModal.addEventListener('click', (e) => {
+          if (e.target === guideModal) closeGuide();
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initEvents);
+    } else {
+      initEvents();
+    }
+  </script>
+</body>
+</html>
